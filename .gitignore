@@ -6,7 +6,7 @@ node_modules/
 out/
 
 .env
-.env.local
+.env.example
 
 # mac
 .DS_Store
