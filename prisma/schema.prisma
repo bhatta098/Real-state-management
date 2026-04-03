@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Agent {
+  id         String     @id @default(cuid())
+  name       String
+  email      String     @unique
+  phone      String?
+  createdAt  DateTime   @default(now())
+  properties Property[]
+
+  @@index([name])
+}
+
+model Property {
+  id                  String   @id @default(cuid())
+  title               String
+  description         String
+  suburb              String
+  addressLine         String
+  propertyType        String
+  price               Int
+  bedrooms            Int
+  bathrooms           Int
+  listingStatus       String   @default("active")
+  internalStatusNotes String?
+  keywords            String[]
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  agentId             String
+  agent               Agent    @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  // ── Single-column indexes (used when only one filter is present) ────────
+  @@index([price])
+  @@index([suburb])
+  @@index([propertyType])
+  @@index([bedrooms])
+  @@index([bathrooms])
+  @@index([listingStatus])
+  @@index([agentId])               // FK – speeds up JOIN to Agent on every query
+
+  // ── Composite indexes: listingStatus is the leading column because every
+  //    search query carries WHERE listingStatus = 'active'.  Postgres can then
+  //    skip to the matching status partition and apply the second condition
+  //    without a separate bitmap heap scan.
+  @@index([listingStatus, price])
+  @@index([listingStatus, suburb])
+  @@index([listingStatus, propertyType])
+  @@index([listingStatus, bedrooms])
+  @@index([listingStatus, bathrooms])
+  @@index([listingStatus, createdAt])          // default ORDER BY createdAt DESC
+
+  // ── Multi-column composite: status + suburb + price covers the most common
+  //    combined filter (suburb search with price range) in a single index scan.
+  @@index([listingStatus, suburb, price])
+
+  // ── Rooms combo: covers combined beds + baths filter (common on detail pages
+  //    and "2 bed 2 bath" searches).
+  @@index([listingStatus, bedrooms, bathrooms])
+}

@@ -1,0 +1,22 @@
+# deps
+node_modules/
+
+# next
+.next/
+out/
+
+.env
+.env.local
+
+# mac
+.DS_Store
+
+# editor stuff
+.vscode/settings.json
+.idea/
+
+# logs
+npm-debug.log*
+
+# coverage
+coverage/
